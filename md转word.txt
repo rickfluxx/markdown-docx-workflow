@@ -38,3 +38,4 @@ pandoc input.md -o output.docx -d "D:\Ricky\TEMP\Doc\defaults.yaml" --bibliograp
 3. 每个图表只采用一种题注方式，每份文献列表只采用一种管理方式。手工编号和引用有误时提示并保留原文；自动引用标识符缺失或重复时报告错误并停止转换。文献键不使用 fig:、tbl:、eq: 前缀。
 4. Word 排版使用 reference.docx；Lua 负责规范化结构、校验、图表和书目排版。defaults.yaml 汇总配置，CSL 仅负责自动参考文献格式。转换不改写源 Markdown。
 5. 普通 Markdown 表格默认按内容自适应列宽，总宽度为版心的 75%～100%。确需保留人工指定列宽时，可在 Pandoc 原生表格题注属性中添加 .keep-table-widths；合并表格默认保留布局。
+6. 自动图表、公式及 Citeproc 文献引用在 Word 中生成内部超链接，可 Ctrl + 单击跳转到对应书签；默认手工编号引用保持普通文本。链接不是 Word REF 字段，修改源 Markdown 后重新转换即可更新编号及跳转目标。链接外观由 Word 的 Hyperlink 字符样式控制。
