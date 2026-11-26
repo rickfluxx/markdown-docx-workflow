@@ -1,0 +1,40 @@
+Markdown 转 Word 使用说明
+
+一、生成模式
+
+文档生成规范以 ChatGPT 自定义指令为准。本文件只说明触发方式、转换命令和辅助文件的使用方法，不重复维护生成规则。
+
+仅要求“生成文档”或“生成 MD 文档”：标准 Markdown，手工章节编号、图表题注和参考文献。
+明确要求“图表交叉引用”：启用 Pandoc 图表及公式自动编号与交叉引用，参考文献仍为手工管理。
+明确要求“文献管理”：启用 Citeproc + BibTeX，提供 references.bib，图表仍为手工题注。
+同时明确要求“图表交叉引用”和“文献管理”：联合启用两项扩展。
+
+章节编号始终在生成阶段完成，不受扩展模式影响。默认 Markdown 可直接阅读，也可规范转换为 Word；自动引用扩展需要转换才能显示最终编号及文献列表。
+
+二、转换命令
+
+默认模式或仅启用图表交叉引用：
+pandoc input.md -o output.docx -d "D:\Ricky\TEMP\Doc\defaults.yaml"
+
+启用文献管理或联合模式：
+pandoc input.md -o output.docx -d "D:\Ricky\TEMP\Doc\defaults.yaml" --bibliography=references.bib
+
+在 input.md 所在目录运行命令，确保相对图片路径及 references.bib 可访问。直接阅读或通过 Markdown 阅读器导出 PDF 时，不需要执行上述命令。
+
+三、可选转换参数
+
+-M caption-check=false：关闭图表校验警告，不影响自动交叉引用错误检查。
+-M equation-numbering=true：给所有独立公式编号；默认仅对带编号标记的公式编号。
+-M caption-numbering=continuous：正文原生图表及编号公式连续计数，附录仍保留 A1、B1 等字母编号；默认按章编号。
+-M caption-numbering=none：禁用原生图表自动编号；不用于依赖自动图表编号的交叉引用文档。
+-M chapter-page-breaks=true：正文各章之间插入分页符。
+
+所有模式都不使用 --toc 或 --number-sections。目录由用户在 Word 中自行管理，不生成目录占位符、页眉、页脚或页码。
+
+四、转换规则与注意事项
+
+1. 标题编号由源 Markdown 提供，Word 转换保留原编号。Lua 校验标题层级及编号顺序，图表及公式按正文一级标题的明确章号编号；缺少规范章号时给出警告，并暂按章节出现顺序计数，不改写原文。
+2. 摘要使用独立标题样式，不纳入 Word 目录；正文、参考文献、致谢及附录保留相应标题层级。文档标题、关键词、图表题注不属于目录条目。
+3. 每个图表只采用一种题注方式，每份文献列表只采用一种管理方式。手工编号和引用有误时提示并保留原文；自动引用标识符缺失或重复时报告错误并停止转换。文献键不使用 fig:、tbl:、eq: 前缀。
+4. Word 排版使用 reference.docx；Lua 负责规范化结构、校验、图表和书目排版。defaults.yaml 汇总配置，CSL 仅负责自动参考文献格式。转换不改写源 Markdown。
+5. 普通 Markdown 表格默认按内容自适应列宽，总宽度为版心的 75%～100%。确需保留人工指定列宽时，可在 Pandoc 原生表格题注属性中添加 .keep-table-widths；合并表格默认保留布局。
