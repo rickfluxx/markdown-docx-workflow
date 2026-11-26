@@ -1,0 +1,16 @@
+from: markdown
+to: docx
+reference-doc: ${.}/reference.docx
+shift-heading-level-by: -1
+resource-path:
+  - .
+  - ${.}
+filters:
+  - ${.}/paper-format.lua
+  - ${.}/table-format.lua
+  - ${.}/figure-spacing.lua
+  - citeproc
+  - ${.}/bibliography-format.lua
+csl: ${.}/china-national-standard-gb-t-7714-2015-numeric.csl
+toc: false
+number-sections: false

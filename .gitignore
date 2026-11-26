@@ -1,0 +1,6 @@
+# Local backups and conversion artifacts
+/pandoc-backup-*/
+/output.docx
+/output.pdf
+/.pandoc-*/
+~$*.docx
