@@ -169,6 +169,7 @@ function Pandoc(doc)
   local counters = { figure={}, table={}, equation={} }
   local reserved = { figure={}, table={}, equation={} }
   local refs = {}
+  local used_ids, bookmark_count = {}, 0
   local seen_captions = { figure={}, table={} }
   local caption_positions = { figure={}, table={} }
   local manual_references = { figure={}, table={} }
@@ -178,6 +179,12 @@ function Pandoc(doc)
   local section_kind = nil
   local section_level = 0
   local chapter_seen = false
+
+  -- Word 书签使用短 ASCII 名称，保留源 Markdown 标识符与书签的映射。
+  local function reserve_id(element)
+    if element.identifier and element.identifier ~= "" then used_ids[element.identifier] = true end
+  end
+  doc:walk({Header=reserve_id, Div=reserve_id, Figure=reserve_id, Table=reserve_id, Image=reserve_id, Span=reserve_id, CodeBlock=reserve_id, Code=reserve_id, Link=reserve_id})
 
   local function prefix()
     if appendix then return appendix end
@@ -322,11 +329,19 @@ function Pandoc(doc)
     end
   end
 
-  local function register(kind, id, text)
+  local function register(kind, id, text, anchor)
     if id and id:sub(1, #REF_PREFIX[kind]) == REF_PREFIX[kind] then
       if refs[id] then error("Duplicate cross-reference id: " .. id) end
-      refs[id] = text
+      if not anchor then
+        repeat
+          bookmark_count = bookmark_count + 1
+          anchor = "pandoc_xref_" .. bookmark_count
+        until not used_ids[anchor]
+        used_ids[anchor] = true
+      end
+      refs[id] = {text=text, anchor=anchor}
     end
+    return anchor
   end
 
   local function process_caption(block, kind, manual, wrong_side)
@@ -353,8 +368,9 @@ function Pandoc(doc)
     end
     if number then
       record_caption(kind, number, manual_number)
-      register(kind, block.identifier, label .. " " .. number)
-      if images then for _, image in ipairs(images) do register(kind, image.identifier, label .. " " .. number) end end
+      local anchor = register(kind, block.identifier, label .. " " .. number)
+      if images then for _, image in ipairs(images) do anchor = register(kind, image.identifier, label .. " " .. number, anchor) end end
+      if anchor then block.identifier = anchor end
     elseif wrong_side then
       warn(label .. "题位置错误，应位于" .. (kind == "figure" and "图片下方。" or "表格上方。"))
     elseif text == "" then
@@ -447,9 +463,11 @@ function Pandoc(doc)
             local p, n = tag:match("^(.-)(%d+)$")
             remember("equation", p or "", tonumber(n))
           end
-          register("equation", label, "式（" .. number .. "）")
+          local anchor = register("equation", label, "式（" .. number .. "）")
           local equation = pandoc.Para({tab(), pandoc.Math("InlineMath", math.text), tab(), pandoc.Str("(" .. number .. ")")})
-          result:insert(styled(equation, "Equation"))
+          local equation_block = styled(equation, "Equation")
+          if anchor then equation_block.identifier = anchor end
+          result:insert(equation_block)
         elseif text:match("^关键词%s*[:：]") or text:lower():match("^key%s*words?%s*[:：]") then
           result:insert(styled(block, "Keywords"))
         elseif section_kind == "abstract" then
@@ -483,6 +501,13 @@ function Pandoc(doc)
       if div.classes:includes("no-paper-format") then return div, false end
     end,
     Image = limit_image,
+    Link = function(link)
+      local id = link.target:match("^#(.+)$")
+      if id and refs[id] then
+        link.target = "#" .. refs[id].anchor
+        return link
+      end
+    end,
     Cite = function(cite)
       local inlines = pandoc.Inlines({})
       local pending = pandoc.List()
@@ -503,7 +528,7 @@ function Pandoc(doc)
           flush_bibliography()
           separator()
           inlines:extend(citation.prefix)
-          inlines:insert(pandoc.Str(ref))
+          inlines:insert(pandoc.Link({pandoc.Str(ref.text)}, "#" .. ref.anchor))
           inlines:extend(citation.suffix)
         elseif citation.id:match("^fig:") or citation.id:match("^tbl:") or citation.id:match("^eq:") then
           error("Unresolved cross-reference: " .. citation.id)
