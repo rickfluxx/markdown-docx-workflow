@@ -4,3 +4,5 @@
 /output.pdf
 /.pandoc-*/
 ~$*.docx
+表格模板/
+test/
