@@ -1,0 +1,6 @@
+interface:
+  display_name: "Markdown Workflow"
+  short_description: "按个人规范撰写可读 Markdown，按需转换 Word 并启用自动引用"
+  default_prompt: "使用 $markdown-workflow 按我的规范撰写标准 Markdown；仅在我明确要求时启用自动引用或执行 Word 转换。"
+policy:
+  allow_implicit_invocation: false
